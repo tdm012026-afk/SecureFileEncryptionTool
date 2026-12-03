@@ -22,7 +22,25 @@ byte[] decryptedData = encryptionService.Decrypt(
     result.Tag
 ); // Decrypt the ciphertext using the same key, nonce, and authentication tag, returning the original plaintext data.
 
-bool isMatch = plaintext.SequenceEqual(decryptedData);
+bool isMatch = plaintext.SequenceEqual(decryptedData); // Compare the original plaintext with the decrypted data to verify that they match, indicating successful encryption and decryption.
+
+byte[] tamperedCiphertext = (byte[])result.Ciphertext.Clone(); // Create a copy of the ciphertext to simulate tampering.
+tamperedCiphertext[0] ^= 1; // Modify the first byte of the copied ciphertext to simulate tampering.
+
+try 
+{
+    byte[] temperedData = encryptionService.Decrypt(
+        tamperedCiphertext,
+        key,
+        nonce,
+        result.Tag // Attempt to decrypt the tampered ciphertext using the same key, nonce, and authentication tag. This should fail and throw a CryptographicException due to the tampering.
+
+    );
+}
+catch (CryptographicException)
+{
+    Console.WriteLine($"Tampring detected : Data integrity check failed ! "); // Catch the CryptographicException thrown during decryption of the tampered ciphertext and print a message indicating that tampering was detected.
+}
 
 Console.WriteLine($"Decryption successful: {isMatch}");
 Console.WriteLine($"Decrypted data : {System.Text.Encoding.UTF8.GetString(decryptedData)}"); // Convert the decrypted byte array back to a string and print it to the console.
