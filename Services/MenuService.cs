@@ -8,6 +8,14 @@ public class MenuService
 
         FileService fileService = new FileService();
 
+        KeyDerivationService keyService = new KeyDerivationService();
+        EncryptionService encryptionService = new EncryptionService();
+
+        FileEncryptionService fileEncryptionService = new FileEncryptionService(
+            keyService,
+            encryptionService
+        );
+
         while (isRunning)
         {
             Console.Clear();
@@ -32,17 +40,39 @@ public class MenuService
                     string? fileToEncrypt = fileService.SelectFile(); // Call the SelectFile method from the FileService class to prompt the user for a file path and return the selected file path.
                     if (fileToEncrypt != null)  // Check if the returned file path is not null (i.e., a valid file was selected).
                     {
-                        Console.WriteLine($" Select file : {fileToEncrypt}");  // If a valid file was selected, print the selected file path to the console.
+                        Console.WriteLine("Enter password: "); 
+                        string? password = Console.ReadLine();
+
+                        if (!string.IsNullOrWhiteSpace(password))
+                        {
+                            fileEncryptionService.EncryptFile(fileToEncrypt, password);
+                        }
+                        else
+                        {
+                            Console.WriteLine("Password cannot be empty.");
+                        }
                     }
-                    break;      
+                    break;
+
 
                 case "2":
-                    Console.WriteLine("Decryption selected.");
+                    Console.WriteLine("Decrytion selected.");
 
-                    string? fileToDecrypt = fileService.SelectFile(); // Call the SelectFile method from the FileService class to prompt the user for a file path and return the selected file path.
-                    if(fileToDecrypt != null)   // Check if the returned file path is not null (i.e., a valid file was selected).
+                    string? fileToDecrypt = fileService.SelectFile();
+
+                    if (fileToDecrypt != null)
                     {
-                        Console.WriteLine($" Select file : {fileToDecrypt}");  // If a valid file was selected, print the selected file path to the console.
+                        Console.Write("Enter password: ");
+                        string? password = Console.ReadLine();
+
+                        if (!string.IsNullOrWhiteSpace(password))
+                        {
+                            fileEncryptionService.DecryptFile(fileToDecrypt, password);
+                        }
+                        else
+                        {
+                            Console.WriteLine("Password canot be empty.");
+                        }
                     }
                     break;
 
