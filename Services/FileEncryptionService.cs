@@ -16,6 +16,23 @@ public class FileEncryptionService
     }
     public void EncryptFile(string filePath, string password)
     {
+        if (string.IsNullOrWhiteSpace(filePath))    // Validate file path
+        {
+            Console.WriteLine("File path cannot be empty");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(password))      // VAlidate password
+        {
+            Console.WriteLine("Password cannot be empty");
+            return;
+        }
+        if (!File.Exists(filePath))     // Checks if the selected file exists
+        {
+            Console.WriteLine("File does not exist");
+            return;
+        }
+
+
         byte [] fileData = File.ReadAllBytes(filePath);
         byte [] salt = RandomNumberGenerator.GetBytes(16);
         byte [] key = _keyDerivationService.DeriveKey(password, salt);
@@ -23,6 +40,12 @@ public class FileEncryptionService
         var result = _encryptionService.Encrypt(fileData, key, nonce); // 
         string encryptedFilePath = filePath + ".encrypted";  // Create a new file path for the encrypted file by appending ".encrypted" to the original file path.
         
+        if (File.Exists(encryptedFilePath))     // Checks if encrypted file already exists
+        {
+            Console.WriteLine("Encrypted file already exists.");
+            return;
+        }
+
         byte [] encryptedFileData = new byte[            // Calculate the total size of the encrypted file data.
             salt.Length + nonce.Length + result.Tag.Length + result.Ciphertext.Length
         ];
@@ -40,7 +63,32 @@ public class FileEncryptionService
     }
     public void DecryptFile(string filePath, string password)
     {
-        byte[] encryptedFileData = File.ReadAllBytes(filePath); // // Read the encrypted file as a byte array.
+        if (string.IsNullOrWhiteSpace(filePath))        //Validate file path
+        {
+            Console.WriteLine("File path cannot be empty");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(password))        //Validate password
+        {
+            Console.WriteLine("Password cannot be empty");
+            return;
+        }
+        if (!File.Exists(filePath))     // Checks if the encrypted file exists
+        {
+            Console.WriteLine("Encrypted file does not exist");
+            return;
+        }
+
+
+        byte[] encryptedFileData = File.ReadAllBytes(filePath);     // Read the encrypted file as a byte array.
+        Console.WriteLine($"File size : {encryptedFileData.Length} bytes");
+        int minimumFileSize = 16 + 12 + 16;                 // Checks if the encrypted file contains the required data.
+        if(encryptedFileData.Length < minimumFileSize)
+        {
+            Console.WriteLine("Encryped file is invalid or corrupted.");
+            return;
+        }
+
 
         byte[] salt = new byte[16];     // Extract Salt from the encrypted file data.
         Buffer.BlockCopy(encryptedFileData, 0, salt, 0, salt.Length);
@@ -63,13 +111,21 @@ public class FileEncryptionService
         byte[] decryptedData = _encryptionService.Decrypt(ciphertext, key, nonce, tag);     // Decrypt the ciphertext using the derived key, Nonce and Authentication Tag.
 
         string decryptedFilePath = filePath.EndsWith(".encrypted", StringComparison.OrdinalIgnoreCase)     // Create a new file path for the decrypted file.
-        ? filePath[..^10]
+        ? filePath[..^10]   // 
         : filePath + ".decrypted";
 
-        File.WriteAllBytes(decryptedFilePath, decryptedData);
+        if (File.Exists(decryptedFilePath))     // Checks if the decrypted file alreadyexists.
+        {
+            Console.WriteLine("Decrypted file already exists.");
+            return;
+        }
+
+        File.WriteAllBytes(decryptedFilePath, decryptedData);      // Save decrypted data to a new file
 
         Console.WriteLine("File decrypted successfully");
         Console.WriteLine($"Decrypted file: {decryptedFilePath}");
+        
+        
     }
 
 }
